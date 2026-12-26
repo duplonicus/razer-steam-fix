@@ -149,8 +149,7 @@ def steam_account(cfg):
     steam = steam_dir(cfg)
     f, users = facts(), login_users(steam)
     auto_name = (f.get("auto") or "").lower()
-    login = ({u[0] for u in users if auto_name and u[1].lower() == auto_name}
-             or {u[0] for u in users if u[2]}
+    login = ({u[0] for u in users if u[2] or (auto_name and u[1].lower() == auto_name)}
              or {u[0] for u in users})
     picks = login | ({f["active"]} if f["active"] else set())
     if f["active"] and len(login) != 1:

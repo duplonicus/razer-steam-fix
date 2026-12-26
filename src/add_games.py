@@ -123,6 +123,7 @@ def epic(installs):
     """(folder, exe) for each finished install in Epic's list. The last line per install wins."""
     path = local(installs) if installs else ""
     if not os.path.isfile(path):
+        print(f"  ??   Epic's install list not found: {installs}")
         return
     last = {}
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -145,11 +146,21 @@ def find_games(cfg):
     pinned = {k.lower(): win_path(v) for k, v in cfg.get("exe_overrides", {}).items()}
     seen, out = set(), []
 
-    def add(folder, exe):
-        if folder.lower() in seen or not exe or not os.path.isfile(local(exe)):
+    def add(folder, exe=None):
+        base = folder.rsplit("\\", 1)[1]
+        if folder.lower() in seen:
+            return
+        pin = pinned.get(base.lower())
+        if pin and os.path.isfile(local(folder + "\\" + pin)):
+            exe = folder + "\\" + pin
+        elif not exe:
+            exe = main_exe(folder)
+        if not exe:
+            return
+        if not os.path.isfile(local(exe)):
+            print(f"  ??   {base}: Epic lists it, but there is no {exe}")
             return
         seen.add(folder.lower())
-        base = folder.rsplit("\\", 1)[1]
         out.append((names.get(base.lower(), base), exe))
 
     for folder, exe in epic(winpaths.epic_installs(cfg)):
@@ -162,10 +173,7 @@ def find_games(cfg):
         for d in sorted(os.listdir(lr), key=str.lower):
             if d.lower() in skip or not os.path.isdir(os.path.join(lr, d)):
                 continue
-            folder = root + "\\" + d
-            pin = pinned.get(d.lower())
-            exe = folder + "\\" + pin if pin and os.path.isfile(local(folder + "\\" + pin)) else main_exe(folder)
-            add(folder, exe)
+            add(root + "\\" + d)
     return out
 
 
@@ -214,14 +222,16 @@ def main(argv):
     changes = 0
 
     # Repair shortcuts whose game moved: same "folder\\file.exe", new drive or parent.
-    everything = None
+    everything, dead = None, set()
     for _, _, e in entries:
         exe = exe_of(e)
         if not winpaths.has_drive(exe) or os.path.isfile(local(exe)):
             continue  # fine, or not a plain path (a web link, a network share)
         tail = "\\".join(exe.lower().split("\\")[-2:])
         if everything is None:
-            everything = [p for r in cfg.get("roots", []) if os.path.isdir(local(r)) for p, _ in exes(r, 4)]
+            found = [p for _, p in games]
+            found += [p for r in cfg.get("roots", []) if os.path.isdir(local(r)) for p, _ in exes(r, 4)]
+            everything = list({p.lower(): p for p in found}.values())
         hits = [p for p in everything if p.lower().endswith("\\" + tail)]
         label = (get(e, "appname") or [0, 0, b"?"])[2].decode("utf-8", "replace")
         if len(hits) == 1:
@@ -233,9 +243,10 @@ def main(argv):
             changes += 1
         else:
             print(f"  ??   {label}: missing, {exe}")
+            dead.add(exe.lower())
 
     have = {exe_of(e).lower() for _, _, e in entries}
-    have_names = {exe_of(e).lower().rsplit("\\", 1)[-1] for _, _, e in entries}
+    have_names = {p.rsplit("\\", 1)[-1] for p in have - dead}
     for name, exe in games:
         if exe.lower() in have:
             print(f"  ok   {name}")

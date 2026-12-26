@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
 **WSL** (only runs while WSL is running)
 
 ```
-scripts/install-timer.sh
+bash scripts/install-timer.sh
 ```
 
 If you move the folder, run the installer again.
@@ -84,7 +84,7 @@ python src\winpaths.py
 To change something, copy `config\config.example.json` to `config\config.json` and edit it:
 
 - **`roots`**: folders that hold games, one game per subfolder.
-- **`skip_folders`**: subfolders to ignore.
+- **`skip_folders`**: subfolders of those to ignore.
 - **`exe_overrides`**: the right `.exe` for a game when it picks the wrong one.
 - **`names`**: a nicer name for a game.
 - **`steam_dir`**, **`steam_account`**, **`epic_installs`**: only if detection gets them wrong. `steam_account` is your folder name in `Steam\userdata`. If it can't tell which account is yours, it stops and asks for this.
@@ -106,11 +106,13 @@ Leave out anything you don't need, and write paths with `/`, like `D:/Games`.
    powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1 -Uninstall
    ```
 
-   or in WSL: `scripts/install-timer.sh --uninstall`
+   or in WSL: `bash scripts/install-timer.sh --uninstall`
 
 2. Delete `appinfo.vdf` from `Steam\appcache`. Leave the `appinfo` folder alone.
 
-3. Remove the added games in Steam. Or close Steam and restore the backup: in `Steam\userdata\<your account>\config`, replace `shortcuts.vdf` with the `shortcuts.vdf.bak-...` file. No backup there means you had no shortcuts before, so delete `shortcuts.vdf`.
+3. Remove the added games in Steam (right-click > Manage > Remove non-Steam game).
+
+   Or, to undo one run of `add_games.py`: close Steam, go to `Steam\userdata\<your account>\config` and replace `shortcuts.vdf` with the `shortcuts.vdf.bak-...` file from that run. The date and time are in its name. Any shortcut you added after that run is lost.
 
 ## Reporting a problem
 

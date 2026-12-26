@@ -215,5 +215,39 @@ def test_epic_list(pc):
     assert add_games.find_games({**pc.cfg, "roots": []}) == [("Alpha", a)]
 
 
-def test_no_epic_launcher_is_fine(pc):
+def test_no_epic_list_is_fine_but_said(pc, capsys):
     assert add_games.find_games(pc.cfg) == []
+    assert pc.path("epic.jsonl") in capsys.readouterr().out
+
+
+def test_epic_game_with_a_missing_exe_is_said(pc, capsys):
+    pc.file("epic.jsonl", epic_line("a", pc.path("Epic/Alpha")))
+    assert add_games.find_games(pc.cfg) == []
+    assert "Alpha" in capsys.readouterr().out
+
+
+def test_exe_override_applies_to_epic_games(pc):
+    pc.exe("Epic/Alpha/Game.exe")
+    pin = pc.exe("Epic/Alpha/bin/real.exe")
+    pc.file("epic.jsonl", epic_line("a", pc.path("Epic/Alpha")))
+    pc.cfg["exe_overrides"] = {"alpha": "bin/real.exe"}
+    assert add_games.find_games(pc.cfg) == [("Alpha", pin)]
+
+
+@pytest.mark.parametrize("roots", [[], ["New"]])
+def test_moved_epic_game_is_repaired_with_or_without_roots(pc, roots):
+    pc.file(SHORTCUTS, shortcuts_file(shortcut(0, "Alpha", pc.path("Epic/Alpha/Game.exe"))))
+    new = pc.exe("New/Alpha/Game.exe")
+    pc.file("epic.jsonl", epic_line("a", pc.path("New/Alpha").upper() if roots and add_games.winpaths.ON_WINDOWS
+                                    else pc.path("New/Alpha")))
+    pc.cfg["roots"] = [pc.path(r) for r in roots]
+    add_games.main(["--write"])
+    entry, = read(pc.saved)
+    assert entry["exe"].lower() == f'"{new}"'.lower().encode()
+
+
+def test_dead_shortcut_does_not_block_the_game_in_a_renamed_folder(pc):
+    pc.file(SHORTCUTS, shortcuts_file(shortcut(0, "Farm", pc.path("Games/Old Name/farm.exe"))))
+    new = pc.exe("Games/New Name/farm.exe")
+    add_games.main(["--write"])
+    assert [e["exe"] for e in read(pc.saved)][1:] == [f'"{new}"'.encode()]

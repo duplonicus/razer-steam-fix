@@ -59,6 +59,7 @@ def test_active_account(drive, windows, active, auto, users, want):
     (0, "", []),                                                    # nothing to go on
     (0, "", [(111, "alice", "x"), (222, "bob", "x")]),              # two, neither marked
     (111, "bob", [(111, "alice", "x"), (222, "bob", "x")]),         # sources disagree
+    (0, "alice", [(111, "alice", "x"), (222, "bob", "MostRecent")]),  # registry and file disagree
     (444, "", []),                                                  # no such folder
 ])
 def test_unclear_account_stops_instead_of_guessing(drive, windows, active, auto, users):

@@ -19,13 +19,25 @@ if ($Uninstall) {
     return
 }
 
+# Run Python and read what it prints. Both sides use UTF-8, or a path with an accent
+# comes back garbled. stderr is shown, not treated as an error by Windows PowerShell.
+function Read-Python([string]$Exe, [string[]]$Rest) {
+    $ErrorActionPreference = 'Continue'
+    $before = [Console]::OutputEncoding; $env:PYTHONIOENCODING = 'utf-8'
+    try {
+        [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+        $out = @(& $Exe @Rest)   # collected first, so $LASTEXITCODE is the program's
+        if ($out) { $out[0] }
+    } finally {
+        [Console]::OutputEncoding = $before; Remove-Item Env:PYTHONIOENCODING
+    }
+}
+
 # Ask Python where it lives. The Microsoft Store placeholder answers with nothing.
 $python = $null
 foreach ($try in @('py', 'python', 'python3')) {
     if (-not (Get-Command $try -ErrorAction SilentlyContinue)) { continue }
-    $ErrorActionPreference = 'Continue'   # Windows PowerShell treats a program's stderr as an error
-    $found = & $try -c 'import sys; print(sys.executable)' 2>$null | Select-Object -First 1
-    $ErrorActionPreference = 'Stop'
+    $found = Read-Python $try @('-c', 'import sys; print(sys.executable)')
     if ($found -and (Test-Path -LiteralPath $found)) { $python = $found; break }
 }
 if (-not $python) { throw 'Python 3 not found. Install it from https://www.python.org/downloads/ and run this again.' }
@@ -34,7 +46,7 @@ $src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src'
 $script = Join-Path $src 'steam_appinfo_legacy.py'
 $ErrorActionPreference = 'Continue'
 if (-not $Appcache) {
-    $Appcache = & $python (Join-Path $src 'winpaths.py') appcache
+    $Appcache = Read-Python $python @((Join-Path $src 'winpaths.py'), 'appcache')
     if ($LASTEXITCODE -or -not $Appcache) { Write-Host 'Nothing installed: Steam was not found (see above).'; exit 1 }
 }
 
