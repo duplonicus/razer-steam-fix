@@ -1,0 +1,14 @@
+# your own settings
+/config/config.json
+
+# Steam and Razer files hold account ids and personal data
+*.vdf
+*.vdf.*
+*.bak-*
+*.log
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/

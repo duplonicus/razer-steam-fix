@@ -1,0 +1,24 @@
+[project]
+name = "razer-steam-fix"
+version = "0.1.0"
+description = "Make Razer Synapse and Cortex find Steam and Epic games again"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E401", "E702", "E731", "B904"]

@@ -1,0 +1,13 @@
+{
+  "roots": ["C:/Games", "D:/Games"],
+  "skip_folders": ["Save Backups", "Mod Tools"],
+  "exe_overrides": {
+    "SpaceFarm": "bin/SpaceFarmGame.exe"
+  },
+  "names": {
+    "SpaceFarm": "Space Farm Deluxe"
+  },
+  "steam_dir": "",
+  "steam_account": "",
+  "epic_installs": ""
+}
