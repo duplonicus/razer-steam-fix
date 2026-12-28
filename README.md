@@ -12,7 +12,7 @@ Unofficial. Not affiliated with Razer, Valve or Epic. It doesn't change any Raze
 
 **Epic.** Epic's new launcher keeps its install list in a new place, and Razer's Epic scan no longer finds those games.
 
-As of December 26, 2026, no fix from Razer had turned up. Check for a Synapse or Cortex update first.
+As of December 28, 2026, no fix from Razer had turned up. Check for a Synapse or Cortex update first.
 
 ## What this does
 
@@ -37,7 +37,7 @@ The commands below are for Windows. In WSL, use `python3` and forward slashes.
    python src\steam_appinfo_legacy.py
    ```
 
-3. In Synapse, go to **Linked Games** and choose **Scan for Games**. In Cortex, use **Refresh**.
+3. In Synapse, go to **Linked Games** and choose **Scan for Games**. In Cortex, turn off **Auto-Boost** first, then use **Refresh** (see [risks](#risks)).
 
 Steam can remove the file again, and Razer rescans by itself every 12 hours. If it scans while the file is missing, your Steam games go grey and you can get duplicates. So have it checked every 2 minutes:
 
@@ -91,10 +91,28 @@ To change something, copy `config\config.example.json` to `config\config.json` a
 
 Leave out anything you don't need, and write paths with `/`, like `D:/Games`.
 
+## What was tested
+
+All on one Windows 11 PC, in December 2026:
+
+- Synapse and Cortex both list the installed Steam games again.
+- A mouse profile switched when a Steam game started, and when an added Epic game started.
+
+Not tested: other PCs, Python from the Microsoft Store, and other Razer devices.
+
+## If the scan fails or profiles don't switch
+
+Razer's scanner service can freeze. It did here, and profiles only switched again after this:
+
+1. Open **Services** in Windows and restart **Razer Game Manager Service 3**.
+2. Quit Synapse from the system tray and open it again.
+
+If games are still missing, scan again.
+
 ## Risks
 
-- **Steam reads the old file if it finds one.** According to the [format notes](https://github.com/SteamDatabase/SteamAppInfo) this is based on, Steam then turns it back into the new files and deletes it. The rebuilt file holds the same data, but starting Steam with it there hasn't been tested.
-- Only Synapse has been tested, and only that the games show up. Cortex uses the same scanner but hasn't been tried, and neither has a mouse or keyboard profile switching when a game starts.
+- **Steam reads the old file if it finds one.** According to the [format notes](https://github.com/SteamDatabase/SteamAppInfo) this is based on, Steam then turns it back into the new files and deletes it. The rebuilt file holds the same data. In one test start with it there, Steam lost no apps, and the scheduled check rebuilt the file a minute later.
+- **Cortex can close your background programs.** It may list a program that isn't a game, such as your browser. With Auto-Boost on, it then boosts whenever that program starts, and can close other programs and Windows services. That happened in testing right after a **Refresh**.
 - Synapse reportedly allows one linked game per `.exe` name, so a second game with the same one is skipped.
 - Steam or Razer can change their files again and break this. The scripts check the format and stop if they don't recognise it.
 
